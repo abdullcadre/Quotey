@@ -2,30 +2,20 @@
 Group=Default Group
 ModulesStructureVersion=1
 Type=StaticCode
-Version=13.7
+Version=14.2
 @EndOfDesignText@
-'Palette, option lists and language helper shared by every page.
+'Option lists and colour helpers for the posts. The colours of the app itself are in Theme.
 Sub Process_Globals
-	Public Const BG As Int = 0xFF0F1420
-	Public Const SURFACE As Int = 0xFF1A2130
-	Public Const SURFACE_HIGH As Int = 0xFF283145
-	Public Const FG As Int = 0xFFF4F1EC
-	Public Const MUTED As Int = 0xFF98A2B5
-	Public Const ACCENT As Int = 0xFFFF7A45
-	Public Const ON_ACCENT As Int = 0xFF20110A
 	Public Const GRADIENT_COUNT As Int = 12
-	Private mLang As String
 End Sub
 
-'Portuguese on devices set to Portuguese, English everywhere else.
-Public Sub T(Pt As String, En As String) As String
-	If mLang = "" Then
-		Dim jo As JavaObject
-		jo.InitializeStatic("java.util.Locale")
-		mLang = jo.RunMethodJO("getDefault", Null).RunMethod("getLanguage", Null)
-	End If
-	If mLang = "pt" Then Return Pt
-	Return En
+Public Sub HighlightColors As Int()
+	Return Array As Int(0xFFFF7A45, 0xFFFFD43B, 0xFF4ADE80, 0xFF38BDF8, 0xFFF472B6, 0xFFA78BFA, 0xFFEF4444, 0xFFFFFFFF, 0xFF14171C)
+End Sub
+
+'The first one is the blue used by Facebook.
+Public Sub BadgeColors As Int()
+	Return Array As Int(0xFF1877F2, 0xFFDE3A1F, 0xFF16A34A, 0xFFE0A100, 0xFF7C3AED, 0xFFDB2777, 0xFF0F766E, 0xFF6B7280, 0xFF111827)
 End Sub
 
 Public Sub CardColors As Int()

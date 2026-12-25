@@ -2,7 +2,7 @@
 Group=Default Group
 ModulesStructureVersion=1
 Type=Class
-Version=13.7
+Version=14.2
 @EndOfDesignText@
 'Loads pictures chosen by the user, saves the result to the gallery and shares it. No storage permission needed.
 Sub Class_Globals
@@ -57,20 +57,39 @@ Public Sub Share(Bmp As B4XBitmap)
 End Sub
 
 'Android 10+: straight to Pictures/Quotey. Older versions: the user picks the folder.
+'Returns the address of the saved image, or an empty text.
 Public Sub SaveToGallery(Bmp As B4XBitmap) As ResumableSub
 	Dim name As String = NewFileName
 	WriteImage(Bmp, File.DirInternalCache, name, "PNG")
-	Dim ok As Boolean = False
-	Dim ph As Phone
-	If ph.SdkVersion >= 29 Then
-		Dim jo As JavaObject = Me
-		ok = jo.RunMethod("insertImage", Array(File.Combine(File.DirInternalCache, name), name))
+	Dim address As String = ""
+	If UsesPicker Then
+		Wait For (SaveWithPicker(name)) Complete (Picked As String)
+		address = Picked
 	Else
-		Wait For (SaveWithPicker(name)) Complete (Picked As Boolean)
-		ok = Picked
+		Dim jo As JavaObject = Me
+		address = jo.RunMethod("insertImage", Array(File.Combine(File.DirInternalCache, name), name))
 	End If
 	File.Delete(File.DirInternalCache, name)
-	Return ok
+	Return address
+End Sub
+
+Public Sub UsesPicker As Boolean
+	Dim ph As Phone
+	Return ph.SdkVersion < 29
+End Sub
+
+'Opens a saved image in the gallery. False when no app can show it.
+Public Sub OpenImage(Address As String) As Boolean
+	Try
+		Dim in1 As Intent
+		in1.Initialize(in1.ACTION_VIEW, Address)
+		in1.Flags = 1 'FLAG_GRANT_READ_URI_PERMISSION
+		StartActivity(in1)
+		Return True
+	Catch
+		Log(LastException)
+		Return False
+	End Try
 End Sub
 
 Private Sub SaveWithPicker(FileName As String) As ResumableSub
@@ -86,14 +105,16 @@ Private Sub SaveWithPicker(FileName As String) As ResumableSub
 	Wait For ion_Event (MethodName As String, Args() As Object)
 	If -1 = Args(0) Then 'RESULT_OK
 		Dim result As JavaObject = Args(1)
+		Dim place As JavaObject = result.RunMethod("getData", Null)
 		Dim ctxt As JavaObject
 		ctxt.InitializeContext
-		Dim out As OutputStream = ctxt.RunMethodJO("getContentResolver", Null).RunMethod("openOutputStream", Array(result.RunMethod("getData", Null)))
+		Dim out As OutputStream = ctxt.RunMethodJO("getContentResolver", Null).RunMethod("openOutputStream", Array(place))
 		File.Copy2(File.OpenInput(File.DirInternalCache, FileName), out)
 		out.Close
-		Return True
+		Dim address As String = place.RunMethod("toString", Null)
+		Return address
 	End If
-	Return False
+	Return ""
 End Sub
 
 Private Sub NewFileName As String
@@ -109,7 +130,7 @@ public int exifDegrees(java.io.InputStream in) throws Exception {
 	return 0;
 }
 
-public boolean insertImage(String path, String name) {
+public String insertImage(String path, String name) {
 	android.content.ContentResolver cr = anywheresoftware.b4a.BA.applicationContext.getContentResolver();
 	android.net.Uri uri = null;
 	try {
@@ -119,7 +140,7 @@ public boolean insertImage(String path, String name) {
 		cv.put("relative_path", "Pictures/Quotey");
 		cv.put("is_pending", 1);
 		uri = cr.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
-		if (uri == null) return false;
+		if (uri == null) return "";
 		java.io.InputStream in = new java.io.FileInputStream(path);
 		java.io.OutputStream out = cr.openOutputStream(uri);
 		byte[] buf = new byte[65536];
@@ -130,11 +151,11 @@ public boolean insertImage(String path, String name) {
 		cv.clear();
 		cv.put("is_pending", 0);
 		cr.update(uri, cv, null, null);
-		return true;
+		return uri.toString();
 	} catch (Exception e) {
 		e.printStackTrace();
 		if (uri != null) cr.delete(uri, null, null);
-		return false;
+		return "";
 	}
 }
 #End If

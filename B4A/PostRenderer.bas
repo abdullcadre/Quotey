@@ -2,13 +2,14 @@
 Group=Default Group
 ModulesStructureVersion=1
 Type=Class
-Version=13.7
+Version=14.2
 @EndOfDesignText@
 'Draws the post. The preview and the exported image use the same code:
 'the layout is always computed in export pixels and then scaled to the canvas.
 Sub Class_Globals
 	Private xui As XUI
 	Private mDensity As Float
+	Private mRuler As Canvas 'only measures texts
 	Private mPhoto As B4XBitmap
 	Private mPhotoSmall As B4XBitmap
 	Private mHasPhoto As Boolean
@@ -28,13 +29,20 @@ Sub Class_Globals
 	Private mTextPx As Float
 	Private mCardW As Float
 	Private mCardH As Float
+	Private mNumberW As Float
+	Private Const POST_ACCENT As Int = 0xFFFF7A45
+	Private Const CODE_TOP As Int = 116 'height of the bar with the dots and the file name
 	'card position from the last Draw, in canvas pixels
 	Private mCardRect As B4XRect
+	Type TextLine (Text As String, Marks As String, Number As Int)
 	Type FontPair (Caption As String, Regular As Typeface, Bold As Typeface)
 End Sub
 
 Public Sub Initialize
-	mDensity = 1000dip / 1000
+	mDensity = TextScale
+	Dim small As Bitmap
+	small.InitializeMutable(4, 4)
+	mRuler.Initialize2(small)
 	mFonts.Initialize
 	Dim interBold As Typeface = Typeface.LoadFromAssets("inter-bold.ttf")
 	AddFont("Inter", Typeface.LoadFromAssets("inter-regular.ttf"), interBold)
@@ -44,6 +52,14 @@ Public Sub Initialize
 	AddFont("Mono", Typeface.MONOSPACE, Typeface.CreateNew(Typeface.MONOSPACE, Typeface.STYLE_BOLD))
 	mLines.Initialize
 	mCardRect.Initialize(0, 0, 0, 0)
+End Sub
+
+'Pixels in each unit of text size. Android includes here the letter size chosen by the user, which must not change the image.
+Private Sub TextScale As Float
+	Dim ctxt As JavaObject
+	ctxt.InitializeContext
+	Dim metrics As JavaObject = ctxt.RunMethodJO("getResources", Null).RunMethod("getDisplayMetrics", Null)
+	Return metrics.GetField("scaledDensity")
 End Sub
 
 Private Sub AddFont(Caption As String, Regular As Typeface, Bold As Typeface)
@@ -124,7 +140,7 @@ Public Sub Draw(cvs As B4XCanvas, W As Int, H As Int, State As PostState, FullQu
 	full.Initialize(0, 0, W, H)
 	cvs.DrawBitmap(BuildBackground(W, H, State, FullQuality), full)
 
-	UpdateLayout(cvs, refW, refH, State)
+	UpdateLayout(refW, refH, State)
 
 	'keep the card inside the image
 	Dim cardLeft As Float = Clamp(State.CardX * refW - mCardW / 2, 0, refW - mCardW)
@@ -151,6 +167,8 @@ Public Sub Draw(cvs As B4XCanvas, W As Int, H As Int, State As PostState, FullQu
 			DrawQuote(cvs, cardLeft, cardTop, k, State, ink, soft)
 		Case 2
 			DrawPoster(cvs, cardLeft, cardTop, k, State, ink)
+		Case 3
+			DrawCode(cvs, cardLeft, cardTop, k, State, cardBase)
 		Case Else
 			DrawPost(cvs, cardLeft, cardTop, k, State, ink, soft)
 	End Select
@@ -165,25 +183,80 @@ End Sub
 
 #Region Layout
 'Finds the largest text size, up to the chosen one, that fits the image.
-Private Sub UpdateLayout(cvs As B4XCanvas, RefW As Float, RefH As Float, State As PostState)
-	Dim key As String = State.PostStyle & "|" & State.FontIndex & "|" & State.TextSize & "|" & State.FormatIndex & "|" & State.Message
+Private Sub UpdateLayout(RefW As Float, RefH As Float, State As PostState)
+	Dim content As String
+	Dim wanted As Int = State.TextSize
+	If State.PostStyle = 3 Then
+		content = State.CodeLanguage & "|" & State.LineNumbers & "|" & State.CodeText
+		wanted = State.CodeSize
+	Else
+		content = State.FontIndex & "|" & State.HighlightKind & "|" & State.Message
+	End If
+	Dim key As String = State.PostStyle & "|" & wanted & "|" & State.FormatIndex & "|" & content
 	If key = mLayoutKey Then Return
 	mLayoutKey = key
 	mCardW = Min(RefW * 0.88, 1240)
-	Dim textW As Float = mCardW - 2 * PadX(State)
-	mTextPx = State.TextSize
-	Dim tf As Typeface = MessageFont(State)
+	Dim source As List
+	If State.PostStyle = 3 Then source = CodeLines(State) Else source = MessageLines(State)
+	mTextPx = wanted
 	Do While True
-		mLines = WrapText(cvs, State.Message, tf, mTextPx, textW)
+		mLines.Initialize
+		mNumberW = 0
+		If State.PostStyle = 3 And State.LineNumbers Then mNumberW = RunWidth(source.Size, Typeface.MONOSPACE, mTextPx) + mTextPx
+		Dim textW As Float = mCardW - 2 * PadX(State) - mNumberW
+		For Each line As TextLine In source
+			WrapLine(line, State, textW)
+		Next
 		mCardH = ExtraHeight(State) + mLines.Size * LineHeight(State)
-		If mCardH <= RefH * 0.96 Or mTextPx <= 14 Then Exit
-		mTextPx = Max(14, mTextPx * 0.93)
+		If mCardH <= RefH * 0.96 Or mTextPx <= 12 Then Exit
+		mTextPx = Max(12, mTextPx * 0.93)
 	Loop
+End Sub
+
+Private Sub NewLine(Text As String, Marks As String, Number As Int) As TextLine
+	Dim res As TextLine
+	res.Initialize
+	res.Text = Text
+	res.Marks = Marks
+	res.Number = Number
+	Return res
+End Sub
+
+Private Sub MessageLines(State As PostState) As List
+	Dim parsed() As String = Markup.Parse(State.Message.Replace(TAB, " "))
+	Return SplitLines(parsed(0), parsed(1))
+End Sub
+
+Private Sub SplitLines(Text As String, Marks As String) As List
+	Dim res As List
+	res.Initialize
+	Dim start As Int = 0
+	Do While True
+		Dim last As Int = Text.IndexOf2(CRLF, start)
+		If last < 0 Then last = Text.Length
+		res.Add(NewLine(Text.SubString2(start, last), Marks.SubString2(start, last), res.Size + 1))
+		If last >= Text.Length Then Exit
+		start = last + 1
+	Loop
+	Return res
+End Sub
+
+Private Sub CodeLines(State As PostState) As List
+	Dim res As List
+	res.Initialize
+	CodeColors.Start
+	Dim code As String = State.CodeText.Replace(TAB, "    ").Replace(Chr(13), "")
+	For Each line As TextLine In SplitLines(code, code)
+		line.Marks = CodeColors.MarksOf(line.Text, State.CodeLanguage)
+		res.Add(line)
+	Next
+	Return res
 End Sub
 
 Private Sub PadX(State As PostState) As Float
 	If State.PostStyle = 0 Then Return 48
 	If State.PostStyle = 1 Then Return 72
+	If State.PostStyle = 3 Then Return 44
 	Return 76
 End Sub
 
@@ -194,6 +267,8 @@ Private Sub ExtraHeight(State As PostState) As Float
 			Return 330
 		Case 2
 			Return 196
+		Case 3
+			Return CODE_TOP + 92
 		Case Else
 			Return 48 + 108 + 34 + 48
 	End Select
@@ -201,60 +276,113 @@ End Sub
 
 Private Sub LineHeight(State As PostState) As Float
 	If State.PostStyle = 2 Then Return mTextPx * 1.2
+	If State.PostStyle = 3 Then Return mTextPx * 1.5
 	Return mTextPx * 1.38
 End Sub
 
-Private Sub MessageFont(State As PostState) As Typeface
+Private Sub FontOf(Mark As String, State As PostState) As Typeface
+	If State.PostStyle = 3 Then Return Typeface.MONOSPACE
 	Dim fp As FontPair = mFonts.Get(State.FontIndex)
-	If State.PostStyle = 2 Then Return fp.Bold
+	If State.PostStyle = 2 Or (Mark = "1" And State.HighlightKind = 3) Then Return fp.Bold
 	Return fp.Regular
 End Sub
 
-'Px is in canvas pixels, B4XFont sizes are in density independent units.
+'Px is in canvas pixels, B4XFont sizes are in text units.
 Private Sub PxFont(tf As Typeface, Px As Float) As B4XFont
 	Return xui.CreateFont(tf, Px / mDensity)
 End Sub
 
-Private Sub WrapText(cvs As B4XCanvas, Text As String, tf As Typeface, Px As Float, MaxW As Float) As List
-	Dim res As List
-	res.Initialize
-	Dim fnt As B4XFont = PxFont(tf, Px)
-	For Each para As String In Regex.Split("\r?\n", Text)
-		Dim line As String = ""
-		For Each word As String In Regex.Split(" +", para)
-			If word = "" Then Continue
-			Dim candidate As String = word
-			If line <> "" Then candidate = line & " " & word
-			If cvs.MeasureText(candidate, fnt).Width <= MaxW Then
-				line = candidate
-			Else
-				If line <> "" Then res.Add(line)
-				line = BreakWord(cvs, word, fnt, MaxW, res)
-			End If
-		Next
-		res.Add(line)
-	Next
-	Return res
+Private Sub RunWidth(Text As String, tf As Typeface, Px As Float) As Float
+	Return mRuler.MeasureStringWidth(Text, tf, Px / mDensity)
 End Sub
 
-'Splits a word that is wider than a line. Full lines go to Target, the rest is returned.
-Private Sub BreakWord(cvs As B4XCanvas, Word As String, fnt As B4XFont, MaxW As Float, Target As List) As String
-	Dim rest As String = Word
-	Do While rest.Length > 1 And cvs.MeasureText(rest, fnt).Width > MaxW
-		Dim n As Int = rest.Length - 1
-		Do While n > 1 And cvs.MeasureText(rest.SubString2(0, n), fnt).Width > MaxW
-			n = n - 1
-		Loop
-		'do not cut an emoji in half
-		Dim code As Int = Asc(rest.CharAt(n - 1))
-		If code >= 0xD800 And code <= 0xDBFF Then
-			If n > 1 Then n = n - 1 Else n = n + 1
-		End If
-		If n >= rest.Length Then Exit
-		Target.Add(rest.SubString2(0, n))
-		rest = rest.SubString(n)
+'End of the run of equal marks that starts at Position.
+Private Sub RunEnd(Marks As String, Position As Int) As Int
+	Dim mark As String = Marks.SubString2(Position, Position + 1)
+	Dim last As Int = Position + 1
+	Do While last < Marks.Length
+		If Marks.SubString2(last, last + 1) <> mark Then Exit
+		last = last + 1
 	Loop
-	Return rest
+	Return last
+End Sub
+
+'Width of a text whose parts can have different fonts.
+Private Sub MarkedWidth(Text As String, Marks As String, Px As Float, State As PostState) As Float
+	Dim total As Float = 0
+	Dim p As Int = 0
+	Do While p < Text.Length
+		Dim last As Int = RunEnd(Marks, p)
+		total = total + RunWidth(Text.SubString2(p, last), FontOf(Marks.SubString2(p, p + 1), State), Px)
+		p = last
+	Loop
+	Return total
+End Sub
+
+Private Sub PartFits(line As TextLine, First As Int, Last As Int, State As PostState, MaxW As Float) As Boolean
+	Return MarkedWidth(line.Text.SubString2(First, Last), line.Marks.SubString2(First, Last), mTextPx, State) <= MaxW
+End Sub
+
+'Adds to mLines the lines needed for one paragraph.
+Private Sub WrapLine(line As TextLine, State As PostState, MaxW As Float)
+	Dim isCode As Boolean = (State.PostStyle = 3)
+	Dim n As Int = line.Text.Length
+	Dim start As Int = 0
+	Dim number As Int = line.Number
+	If isCode = False Then
+		Do While start < n
+			If line.Text.SubString2(start, start + 1) <> " " Then Exit
+			start = start + 1
+		Loop
+	End If
+	If start >= n Then
+		mLines.Add(NewLine("", "", number))
+		Return
+	End If
+	Do While start < n
+		Dim last As Int = start
+		Do While last < n
+			'the next word, with the spaces before it
+			Dim nextEnd As Int = last
+			Do While nextEnd < n
+				If line.Text.SubString2(nextEnd, nextEnd + 1) <> " " Then Exit
+				nextEnd = nextEnd + 1
+			Loop
+			Do While nextEnd < n
+				If line.Text.SubString2(nextEnd, nextEnd + 1) = " " Then Exit
+				nextEnd = nextEnd + 1
+			Loop
+			If PartFits(line, start, nextEnd, State, MaxW) = False Then Exit
+			last = nextEnd
+		Loop
+		If last = start Then last = BreakWord(line, start, State, MaxW)
+		mLines.Add(NewLine(line.Text.SubString2(start, last), line.Marks.SubString2(start, last), number))
+		number = 0
+		start = last
+		Do While start < n
+			If line.Text.SubString2(start, start + 1) <> " " Then Exit
+			start = start + 1
+		Loop
+	Loop
+End Sub
+
+'Where to cut a word that is wider than a line.
+Private Sub BreakWord(line As TextLine, Start As Int, State As PostState, MaxW As Float) As Int
+	Dim last As Int = Start + 1
+	Do While last < line.Text.Length
+		If PartFits(line, Start, last + 1, State, MaxW) = False Then Exit
+		last = last + 1
+	Loop
+	'do not cut an emoji in half
+	Dim code As Int = Asc(line.Text.CharAt(last - 1))
+	If code >= 0xD800 And code <= 0xDBFF Then
+		If last > Start + 1 Then
+			last = last - 1
+		Else
+			last = Min(line.Text.Length, last + 1)
+		End If
+	End If
+	Return last
 End Sub
 #End Region
 
@@ -273,7 +401,7 @@ Private Sub DrawPost(cvs As B4XCanvas, L As Float, T1 As Float, k As Float, Stat
 	If State.Verified Then
 		Dim nameW As Float = 0
 		If shown <> "" Then nameW = cvs.MeasureText(shown, nameFont).Width
-		DrawBadge(cvs, nameX * k + nameW + 30 * k, (T1 + pad + 32) * k, 17 * k)
+		DrawBadge(cvs, nameX * k + nameW + 30 * k, (T1 + pad + 32) * k, 17 * k, State)
 	End If
 	Dim handleFont As B4XFont = PxFont(fp.Regular, 32 * k)
 	cvs.DrawText(Ellipsize(cvs, State.Handle, handleFont, (mCardW - pad * 2 - d - 26) * k), nameX * k, (T1 + pad + 92) * k, handleFont, Soft, "LEFT")
@@ -284,15 +412,15 @@ Private Sub DrawQuote(cvs As B4XCanvas, L As Float, T1 As Float, k As Float, Sta
 	Dim fp As FontPair = mFonts.Get(0)
 	Dim serif As FontPair = mFonts.Get(3)
 	Dim cx As Float = L + mCardW / 2
-	cvs.DrawText(Chr(0x201C), cx * k, (T1 + 196) * k, PxFont(serif.Bold, 210 * k), Ui.ACCENT, "CENTER")
+	cvs.DrawText(Chr(0x201C), cx * k, (T1 + 196) * k, PxFont(serif.Bold, 210 * k), POST_ACCENT, "CENTER")
 	DrawMessage(cvs, L + 72, T1 + 140, mCardW - 144, k, State, Ink)
 	Dim y As Float = T1 + mCardH - 190 + 44
-	cvs.DrawLine((cx - 36) * k, y * k, (cx + 36) * k, y * k, Ui.ACCENT, Max(1, 5 * k))
+	cvs.DrawLine((cx - 36) * k, y * k, (cx + 36) * k, y * k, POST_ACCENT, Max(1, 5 * k))
 	Dim nameFont As B4XFont = PxFont(fp.Bold, 36 * k)
 	Dim shown As String = Ellipsize(cvs, State.DisplayName, nameFont, (mCardW - 200) * k)
 	cvs.DrawText(shown, cx * k, (y + 58) * k, nameFont, Ink, "CENTER")
 	If State.Verified And shown <> "" Then
-		DrawBadge(cvs, cx * k + cvs.MeasureText(shown, nameFont).Width / 2 + 28 * k, (y + 45) * k, 15 * k)
+		DrawBadge(cvs, cx * k + cvs.MeasureText(shown, nameFont).Width / 2 + 28 * k, (y + 45) * k, 15 * k, State)
 	End If
 	Dim handleFont As B4XFont = PxFont(fp.Regular, 28 * k)
 	cvs.DrawText(Ellipsize(cvs, State.Handle, handleFont, (mCardW - 144) * k), cx * k, (y + 100) * k, handleFont, Soft, "CENTER")
@@ -302,29 +430,94 @@ Private Sub DrawPoster(cvs As B4XCanvas, L As Float, T1 As Float, k As Float, St
 	Dim fp As FontPair = mFonts.Get(0)
 	Dim bar As B4XRect
 	bar.Initialize((L + 40) * k, (T1 + 60) * k, (L + 50) * k, (T1 + mCardH - 60) * k)
-	cvs.DrawRect(bar, Ui.ACCENT, True, 0)
+	cvs.DrawRect(bar, POST_ACCENT, True, 0)
 	DrawMessage(cvs, L + 76, T1 + 56, mCardW - 152, k, State, Ink)
 	Dim handleFont As B4XFont = PxFont(fp.Bold, 32 * k)
-	cvs.DrawText(Ellipsize(cvs, State.Handle, handleFont, (mCardW - 152) * k), (L + 76) * k, (T1 + mCardH - 66) * k, handleFont, Ui.ACCENT, "LEFT")
+	cvs.DrawText(Ellipsize(cvs, State.Handle, handleFont, (mCardW - 152) * k), (L + 76) * k, (T1 + mCardH - 66) * k, handleFont, POST_ACCENT, "LEFT")
 End Sub
 
 Private Sub DrawMessage(cvs As B4XCanvas, L As Float, T1 As Float, W As Float, k As Float, State As PostState, Ink As Int)
-	Dim fnt As B4XFont = PxFont(MessageFont(State), mTextPx * k)
 	Dim lh As Float = LineHeight(State)
 	For i = 0 To mLines.Size - 1
-		Dim line As String = mLines.Get(i)
-		If line = "" Then Continue
-		'baseline that centers the text in its line
-		Dim y As Float = (T1 + i * lh + lh / 2 + mTextPx * 0.35) * k
-		Select State.TextAlign
-			Case 1
-				cvs.DrawText(line, (L + W / 2) * k, y, fnt, Ink, "CENTER")
-			Case 2
-				cvs.DrawText(line, (L + W) * k, y, fnt, Ink, "RIGHT")
-			Case Else
-				cvs.DrawText(line, L * k, y, fnt, Ink, "LEFT")
-		End Select
+		Dim line As TextLine = mLines.Get(i)
+		If line.Text = "" Then Continue
+		Dim x As Float = L * k
+		If State.TextAlign > 0 Then
+			Dim free As Float = W * k - MarkedWidth(line.Text, line.Marks, mTextPx * k, State)
+			If State.TextAlign = 1 Then x = x + free / 2 Else x = x + free
+		End If
+		DrawMarked(cvs, line, x, (T1 + i * lh + lh / 2) * k, k, State, Ink)
 	Next
+End Sub
+
+'Draws a line part by part. MiddleY is the middle of the line.
+Private Sub DrawMarked(cvs As B4XCanvas, line As TextLine, X As Float, MiddleY As Float, k As Float, State As PostState, Ink As Int)
+	Dim px As Float = mTextPx * k
+	Dim y As Float = MiddleY + px * 0.35
+	Dim palette() As Int = Ui.HighlightColors
+	Dim shine As Int = palette(State.HighlightColor)
+	Dim p As Int = 0
+	Do While p < line.Text.Length
+		Dim last As Int = RunEnd(line.Marks, p)
+		Dim part As String = line.Text.SubString2(p, last)
+		Dim mark As String = line.Marks.SubString2(p, p + 1)
+		Dim tf As Typeface = FontOf(mark, State)
+		Dim w As Float = RunWidth(part, tf, px)
+		Dim color As Int = Ink
+		If mark = "1" Then
+			Dim area As B4XRect
+			Select State.HighlightKind
+				Case 1
+					area.Initialize(X - px * 0.12, MiddleY - px * 0.6, X + w + px * 0.12, MiddleY + px * 0.62)
+					Dim shape As B4XPath
+					shape.InitializeRoundedRect(area, px * 0.16)
+					cvs.DrawPath(shape, shine, True, 0)
+					color = 0xFFFFFFFF
+					If Ui.Luminance(shine) > 120 Then color = 0xFF14171C
+				Case 2
+					area.Initialize(X, y + px * 0.14, X + w, y + px * 0.23)
+					cvs.DrawRect(area, shine, True, 0)
+				Case Else
+					color = shine
+			End Select
+		End If
+		cvs.DrawText(part, X, y, PxFont(tf, px), color, "LEFT")
+		X = X + w
+		p = last
+	Loop
+End Sub
+
+Private Sub DrawCode(cvs As B4XCanvas, L As Float, T1 As Float, k As Float, State As PostState, CardBase As Int)
+	Dim fp As FontPair = mFonts.Get(0)
+	'on a transparent card the letters are drawn over the background, as in the other styles
+	Dim darkCard As Boolean = InkColor(State, CardBase) = 0xFFFFFFFF
+	Dim soft As Int = CodeColors.ColorOf("4", darkCard)
+	Dim dots() As Int = Array As Int(0xFFFF6B5E, 0xFFFFC04D, 0xFF4FCB6B)
+	For i = 0 To 2
+		cvs.DrawCircle((L + 54 + i * 36) * k, (T1 + 56) * k, 11 * k, dots(i), True, 0)
+	Next
+	Dim titleFont As B4XFont = PxFont(fp.Regular, 28 * k)
+	cvs.DrawText(Ellipsize(cvs, State.CodeTitle, titleFont, (mCardW - 400) * k), (L + mCardW / 2) * k, (T1 + 66) * k, titleFont, soft, "CENTER")
+	Dim px As Float = mTextPx * k
+	Dim fnt As B4XFont = PxFont(Typeface.MONOSPACE, px)
+	Dim lh As Float = LineHeight(State)
+	For i = 0 To mLines.Size - 1
+		Dim line As TextLine = mLines.Get(i)
+		Dim y As Float = (T1 + CODE_TOP + i * lh + lh / 2) * k + px * 0.35
+		Dim x As Float = (L + 44) * k
+		If mNumberW > 0 And line.Number > 0 Then cvs.DrawText(line.Number, x + (mNumberW - mTextPx) * k, y, fnt, Ui.WithAlpha(soft, 150), "RIGHT")
+		x = x + mNumberW * k
+		Dim p As Int = 0
+		Do While p < line.Text.Length
+			Dim last As Int = RunEnd(line.Marks, p)
+			Dim part As String = line.Text.SubString2(p, last)
+			cvs.DrawText(part, x, y, fnt, CodeColors.ColorOf(line.Marks.SubString2(p, p + 1), darkCard), "LEFT")
+			x = x + RunWidth(part, Typeface.MONOSPACE, px)
+			p = last
+		Loop
+	Next
+	Dim handleFont As B4XFont = PxFont(fp.Regular, 26 * k)
+	cvs.DrawText(Ellipsize(cvs, State.Handle, handleFont, (mCardW - 88) * k), (L + mCardW - 44) * k, (T1 + mCardH - 34) * k, handleFont, soft, "RIGHT")
 End Sub
 
 Private Sub DrawAvatar(cvs As B4XCanvas, X As Float, Y As Float, D As Float, State As PostState)
@@ -343,16 +536,17 @@ Private Sub DrawAvatar(cvs As B4XCanvas, X As Float, Y As Float, D As Float, Sta
 		cvs.DrawBitmap(mAvatarSized, dest)
 		cvs.RemoveClip
 	Else
-		cvs.DrawCircle(X + rad, Y + rad, rad, Ui.ACCENT, True, 0)
+		cvs.DrawCircle(X + rad, Y + rad, rad, POST_ACCENT, True, 0)
 		Dim fp As FontPair = mFonts.Get(0)
-		cvs.DrawText(Initials(State.DisplayName), X + rad, Y + rad + D * 0.14, PxFont(fp.Bold, D * 0.4), Ui.ON_ACCENT, "CENTER")
+		cvs.DrawText(Initials(State.DisplayName), X + rad, Y + rad + D * 0.14, PxFont(fp.Bold, D * 0.4), 0xFF20110A, "CENTER")
 	End If
 	'the ring also hides the rough edge left by the clip
 	cvs.DrawCircle(X + rad, Y + rad, rad, 0xFFFFFFFF, False, Max(1, D * 0.035))
 End Sub
 
-Private Sub DrawBadge(cvs As B4XCanvas, CX As Float, CY As Float, R As Float)
-	cvs.DrawCircle(CX, CY, R, Ui.ACCENT, True, 0)
+Private Sub DrawBadge(cvs As B4XCanvas, CX As Float, CY As Float, R As Float, State As PostState)
+	Dim palette() As Int = Ui.BadgeColors
+	cvs.DrawCircle(CX, CY, R, palette(State.BadgeColor), True, 0)
 	Dim tick As B4XPath
 	tick.Initialize(CX - R * 0.45, CY + R * 0.02)
 	tick.LineTo(CX - R * 0.1, CY + R * 0.38)
