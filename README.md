@@ -23,7 +23,6 @@ It is written in [B4A](https://www.b4x.com/b4a.html) and uses only the libraries
 - [Styles](#styles)
 - [Highlighting words](#highlighting-words)
 - [Features](#features)
-- [Animations](#animations)
 - [Colours](#colours)
 - [Building](#building)
 - [Repository structure](#repository-structure)
@@ -85,19 +84,7 @@ Then choose how they look (color, marker, underline or bold) and one of nine col
 | My posts | Saved and shared posts stay in the app, to be changed later. Unsaved work is kept when you start another post |
 | Receive text | Select a text in any app, share it with Quotey, and it becomes a post |
 | After saving | Asks whether to open the image. The answer can become the rule, and be changed in Settings |
-| Accessibility | Icon buttons and controls have names for TalkBack, and animations follow the Android setting |
-
-## Animations
-
-Animations are short and explain where things come from. If animations are turned off in Android, everything appears at once.
-
-| Where | Motion | Time |
-|---|---|---:|
-| Pages | Slide in a short distance, with a fade | 220 ms |
-| Side menu | Slides from the left | 220 ms in, 160 ms out |
-| Dialogs and messages | Rise with a fade | 220 ms |
-| Tabs | The mark slides to the new tab and the tools fade in | 180 ms |
-| New format or photo | The preview fades in | 200 ms |
+| Accessibility | Icon buttons and controls have names for TalkBack |
 
 ## Colours
 
@@ -142,7 +129,7 @@ Quotey/
 │   ├── Markup.bas              Highlighted words
 │   ├── CodeColors.bas          Syntax colours
 │   ├── MediaStoreHelper.bas    Photos, gallery and sharing
-│   ├── UIKit.bas               Buttons, dialogs, messages and motion
+│   ├── UIKit.bas               Buttons, dialogs and messages
 │   ├── Theme.bas               App colours, icons and links
 │   ├── Ui.bas                  Colours and formats of the posts
 │   ├── Lang.bas, Prefs.bas     Language and choices of the user

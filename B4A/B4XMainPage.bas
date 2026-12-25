@@ -255,10 +255,9 @@ Private Sub Choose_Tab (Value As Object)
 	CurrentTab = index
 	StyleTabs
 	Dim tw As Int = TabBar.Width / TAB_COUNT
-	TabMark.SetLayoutAnimated(Kit.Ms(180), index * tw + (tw - 28dip) / 2, 0, 28dip, 3dip)
+	TabMark.Left = index * tw + (tw - 28dip) / 2
 	BuildTools
 	ToolScroll.ScrollPosition = 0
-	Kit.FadeIn(Tools, 160)
 	If ShowGuides Then DrawPreview
 End Sub
 
@@ -273,7 +272,7 @@ Private Sub BuildSide
 	Root.AddView(Shade, 0, 0, Root.Width, Root.Height)
 	Shade.Visible = False
 	Side = Kit.CreateClickable(Me, "Ignore_Side", "", Theme.SideBack, Theme.SideBack, Theme.CLEAR, 0)
-	Root.AddView(Side, -SIDE_WIDTH, 0, SIDE_WIDTH, Root.Height)
+	Root.AddView(Side, 0, 0, SIDE_WIDTH, Root.Height)
 	Side.Visible = False
 	Side.AddView(Kit.CreateImage("quotey.png", 36dip), 20dip, 20dip, 36dip, 36dip)
 	Side.AddView(Kit.CreateLabel("Quotey", 19, Theme.TextMain, True, "CENTER", "LEFT"), 68dip, 14dip, SIDE_WIDTH - 84dip, 48dip)
@@ -312,18 +311,15 @@ Private Sub Open_Side (Value As Object)
 	SideOpen = True
 	Shade.BringToFront
 	Side.BringToFront
-	Side.SetLayoutAnimated(0, -SIDE_WIDTH, 0, SIDE_WIDTH, Root.Height)
 	Side.Visible = True
 	Shade.Visible = True
-	Kit.FadeIn(Shade, 220)
-	Side.SetLayoutAnimated(Kit.Ms(220), 0, 0, SIDE_WIDTH, Root.Height)
 End Sub
 
 Private Sub Close_Side (Value As Object)
 	If SideOpen = False Then Return
 	SideOpen = False
-	Shade.SetVisibleAnimated(Kit.Ms(160), False)
-	Side.SetLayoutAnimated(Kit.Ms(160), -SIDE_WIDTH, 0, SIDE_WIDTH, Root.Height)
+	Shade.Visible = False
+	Side.Visible = False
 End Sub
 
 Private Sub Ignore_Side (Value As Object)
@@ -689,7 +685,6 @@ Private Sub chip_Click
 		Case "format"
 			State.FormatIndex = info.Index
 			BuildPreview
-			Kit.FadeIn(Preview, 200)
 	End Select
 	If rebuild Then
 		Dim place As Int = ToolScroll.ScrollPosition
@@ -795,7 +790,6 @@ Private Sub Surprise_Me (Value As Object)
 	BuildTools
 	ToolScroll.ScrollPosition = place
 	DrawPreview
-	Kit.FadeIn(Preview, 200)
 End Sub
 #End Region
 
@@ -930,7 +924,6 @@ Private Sub chooser_Result (Success As Boolean, Dir As String, FileName As Strin
 	State.Save
 	BuildTools
 	DrawPreview
-	Kit.FadeIn(Preview, 200)
 End Sub
 
 Private Sub Save_Image (Value As Object)

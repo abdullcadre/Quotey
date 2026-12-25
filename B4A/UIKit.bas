@@ -4,7 +4,7 @@ ModulesStructureVersion=1
 Type=Class
 Version=14.2
 @EndOfDesignText@
-'Visual parts of Quotey: texts, icons, buttons, cards, dialogs and messages, always with the same look and the same motion.
+'Visual parts of Quotey: texts, icons, buttons, cards, dialogs and messages, always with the same look.
 'When a part is clicked, the sub "Action" of the object "Target" is called with "Value".
 'The names of the actions need an underscore, so that the obfuscator keeps them.
 Sub Class_Globals
@@ -17,10 +17,7 @@ Sub Class_Globals
 	Private DialogOpen As Boolean
 	Private ToastBox As B4XView
 	Private ToastNumber As Int
-	Private MotionOn As Boolean
 	Public Const TITLE_HEIGHT As Int = 56dip
-	Public Const ENTER_MS As Int = 220
-	Public Const EXIT_MS As Int = 160
 End Sub
 
 Public Sub Initialize
@@ -34,9 +31,6 @@ Public Sub SetRoot (RootView As B4XView)
 	mRoot.Color = Theme.Background
 	DialogOpen = False
 	ToastNumber = ToastNumber + 1
-	Dim jo As JavaObject
-	jo.InitializeStatic("android.animation.ValueAnimator")
-	MotionOn = jo.RunMethod("areAnimatorsEnabled", Null)
 End Sub
 
 'Colour behind the system bars, and dark or light icons on them.
@@ -45,34 +39,11 @@ Public Sub PaintBars
 	jo.RunMethod("setBars", Array(Theme.SideBack, Theme.Dark))
 End Sub
 
-#Region Motion
-'Duration of an animation; zero when the user turned animations off in Android.
-Public Sub Ms (Duration As Int) As Int
-	If MotionOn Then Return Duration
-	Return 0
-End Sub
-
-Public Sub FadeIn (Part As B4XView, Duration As Int)
-	If MotionOn = False Then Return
-	Part.Alpha = 0
-	Part.SetAlphaAnimated(Duration, 1)
-End Sub
-
-'The content of a page slides in from the right, a short distance.
-Public Sub EnterPage (Body As B4XView)
-	If MotionOn = False Then Return
-	Dim place As Int = Body.Left
-	Body.SetLayoutAnimated(0, place + 28dip, Body.Top, Body.Width, Body.Height)
-	Body.SetLayoutAnimated(ENTER_MS, place, Body.Top, Body.Width, Body.Height)
-	FadeIn(Body, ENTER_MS)
-End Sub
-
 'Light vibration, as when the card reaches the centre.
 Public Sub Tick (Part As B4XView)
 	Dim jo As JavaObject = Part
 	jo.RunMethod("performHapticFeedback", Array(4))
 End Sub
-#End Region
 
 #Region Texts and images
 'AlignV: TOP, CENTER or BOTTOM. AlignH: LEFT, CENTER or RIGHT.
@@ -238,7 +209,7 @@ Public Sub AddSegments (Parent As B4XView, Target As Object, Action As String, I
 	Next
 End Sub
 
-'Title bar with the back button. Returns the area below it, already in motion.
+'Title bar with the back button. Returns the area below it.
 Public Sub CreatePage (Target As Object, Title As String) As B4XView
 	mRoot.RemoveAllViews
 	Dim bar As B4XView = CreatePanel(Theme.SideBack)
@@ -248,7 +219,6 @@ Public Sub CreatePage (Target As Object, Title As String) As B4XView
 	bar.AddView(CreateLabel(Title, 17, Theme.TextMain, True, "CENTER", "LEFT"), 60dip, 0, mRoot.Width - 190dip, TITLE_HEIGHT - 1dip)
 	Dim body As B4XView = CreatePanel(Theme.CLEAR)
 	mRoot.AddView(body, 0, TITLE_HEIGHT, mRoot.Width, mRoot.Height - TITLE_HEIGHT)
-	EnterPage(body)
 	Return body
 End Sub
 
@@ -285,13 +255,10 @@ Private Sub OpenDialog (Width As Int, Height As Int) As B4XView
 	CloseDialog
 	DialogShade = CreateClickable(Me, "Ignore_Click", "", Theme.SHADE, Theme.SHADE, Theme.CLEAR, 0)
 	mRoot.AddView(DialogShade, 0, 0, mRoot.Width, mRoot.Height)
-	FadeIn(DialogShade, EXIT_MS)
 	DialogBox = CreateCard(Theme.Surface, Theme.Line, 16dip)
 	Dim left As Int = (mRoot.Width - Width) / 2
 	Dim top As Int = (mRoot.Height - Height) / 2
-	mRoot.AddView(DialogBox, left, top + 16dip, Width, Height)
-	DialogBox.SetLayoutAnimated(Ms(ENTER_MS), left, top, Width, Height)
-	FadeIn(DialogBox, ENTER_MS)
+	mRoot.AddView(DialogBox, left, top, Width, Height)
 	DialogOpen = True
 	Return DialogBox
 End Sub
@@ -379,16 +346,14 @@ Public Sub ShowToast (Text As String)
 	ToastBox.AddView(CreateLabel(Text, 14, Theme.WHITE, False, "CENTER", "LEFT"), 18dip, 4dip, w - 36dip, h - 8dip)
 	Dim left As Int = (mRoot.Width - w) / 2
 	Dim top As Int = mRoot.Height - h - 84dip
-	mRoot.AddView(ToastBox, left, top + 16dip, w, h)
-	ToastBox.SetLayoutAnimated(Ms(ENTER_MS), left, top, w, h)
-	FadeIn(ToastBox, ENTER_MS)
+	mRoot.AddView(ToastBox, left, top, w, h)
 	ToastNumber = ToastNumber + 1
 	Dim mine As Int = ToastNumber
 	Dim duration As Int = 3000
 	If Text.Length > 44 Then duration = 6000
 	Sleep(duration)
 	If mine <> ToastNumber Then Return
-	ToastBox.SetVisibleAnimated(Ms(EXIT_MS), False)
+	ToastBox.Visible = False
 End Sub
 #End Region
 
