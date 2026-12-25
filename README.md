@@ -13,6 +13,8 @@ Quotey turns a sentence or a piece of code into an image ready to share. Write t
 
 **[See the page of Quotey and try it in the browser](https://abdullcadre.github.io/quotey/en/)**
 
+**[Download Quotey.apk for Android](https://github.com/abdullcadre/Quotey/releases/latest/download/Quotey.apk)** (Android 8 or later). See [Installing](#installing).
+
 It is written in [B4A](https://www.b4x.com/b4a.html) and uses only the libraries that come with it.
 
 ![The four styles: post, quote, code and poster](docs/preview.png)
@@ -26,6 +28,7 @@ It is written in [B4A](https://www.b4x.com/b4a.html) and uses only the libraries
 - [Highlighting words](#highlighting-words)
 - [Features](#features)
 - [Colours](#colours)
+- [Installing](#installing)
 - [Building](#building)
 - [Repository structure](#repository-structure)
 - [Roadmap](#roadmap)
@@ -101,6 +104,14 @@ The app uses the palette of [LoteDoc](https://github.com/abdullcadre/LoteDoc).
 | Text | `#26262B` | `#F5F6F7` |
 | Badge (default) | `#1877F2` | `#1877F2` |
 
+## Installing
+
+1. On the phone, download [`Quotey.apk`](https://github.com/abdullcadre/Quotey/releases/latest/download/Quotey.apk) and open it.
+2. If Android asks, allow the browser to install apps and choose *Install*.
+3. To update, download the new `Quotey.apk` and install it over the old one. The saved posts stay.
+
+The version on Google Play is signed with another key, so the two cannot update each other. To change from one to the other, uninstall Quotey first. This deletes *My posts*; the images saved in the gallery stay.
+
 ## Building
 
 You need B4A 13.7 or later. The app runs on Android 8 (API 26) or later and targets Android 16 (API 36).
@@ -148,6 +159,7 @@ To add a language, copy `B4A/Files/lang_pt.txt`, translate the right side of eac
 - [x] Rebuilt without external libraries (2.0.0)
 - [x] Code style, highlighted words, centre guides, My posts, undo, light and dark themes (2.1.0)
 - [x] Screenshots of the app on this page
+- [x] Android APK on GitHub (2.1.0)
 - [ ] Google Play release
 - [ ] More than one image per post (carousel)
 
