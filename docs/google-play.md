@@ -20,14 +20,14 @@ To take the screenshots, connect the phone and run [`capture-store.ps1`](../B4A/
 |---|---|
 | App icon | Quotey icon: a white speech bubble with quotation marks on a red background |
 | Feature graphic | The words Your words, ready to share, beside a quote, a post and a piece of code made with Quotey |
-| 1 Editor | Editor with a post on a colourful background and the style tools |
+| 1 Editor | Editor with a post over a photo and the style tools |
 | 2 Highlight | Highlight tab, with the words of the sentence to choose from |
-| 3 Quote | A quote with a marked word, in the 4:5 format |
-| 4 Code | A piece of code with coloured words and line numbers |
-| 5 Guides | The card being moved, with the centre lines visible |
-| 6 Backgrounds | Background tab with gradients, a photo and its controls |
-| 7 My posts | List of saved posts |
-| 8 Dark | Editor in the dark theme |
+| 3 Code | A piece of B4X code with coloured words and line numbers |
+| 4 Background | Background tab with gradients, a photo, brightness, blur and zoom |
+| 5 Card | Card tab with colours, opacity, corners and the button to centre it |
+| 6 Guides | The card being moved, with the centre lines visible |
+| 7 Dark | Editor in the dark theme, with the poster style |
+| 8 My posts | List of saved posts, with their dates |
 
 ## English (United States), en-US
 

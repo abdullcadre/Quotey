@@ -17,6 +17,8 @@ It is written in [B4A](https://www.b4x.com/b4a.html) and uses only the libraries
 
 ![The four styles: post, quote, code and poster](docs/preview.png)
 
+![The app on the phone: editor, highlighted words, code and dark theme](docs/images/app.png)
+
 ## Contents
 
 - [How it works](#how-it-works)
@@ -145,7 +147,7 @@ To add a language, copy `B4A/Files/lang_pt.txt`, translate the right side of eac
 
 - [x] Rebuilt without external libraries (2.0.0)
 - [x] Code style, highlighted words, centre guides, My posts, undo, light and dark themes (2.1.0)
-- [ ] Screenshots of the app on this page
+- [x] Screenshots of the app on this page
 - [ ] Google Play release
 - [ ] More than one image per post (carousel)
 
