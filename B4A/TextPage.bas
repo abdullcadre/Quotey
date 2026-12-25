@@ -146,10 +146,6 @@ Private Sub B4XPage_Resize (Width As Int, Height As Int)
 	If Host.NumberOfViews > 0 Then Host.GetView(0).Height = h
 End Sub
 
-Private Sub B4XPage_Background
-	Main1.State.Save
-End Sub
-
 Private Sub B4XPage_Disappear
 	ime1.HideKeyboard
 	Main1.State.Save

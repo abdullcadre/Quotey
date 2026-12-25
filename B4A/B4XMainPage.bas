@@ -64,6 +64,7 @@ Sub Class_Globals
 	Private CenteredX, CenteredY As Boolean
 	Private Busy As Boolean
 	Private Ready As Boolean
+	Private Showing As Boolean 'this page is the one on the screen
 	Private Chooser As ContentChooser
 End Sub
 
@@ -100,24 +101,33 @@ End Sub
 'Rebuilt each time, because the theme, the language or the post may have changed in another page.
 Private Sub B4XPage_Appear
 	If Ready = False Then Return
+	Showing = True
 	BuildPage
 	ReadSharedText
 End Sub
 
 Private Sub B4XPage_Resize (Width As Int, Height As Int)
-	If Ready Then BuildPage
+	If Ready And Showing Then BuildPage
 End Sub
 
 Private Sub B4XPage_Disappear
+	Showing = False
 	If Ready Then State.Save
 End Sub
 
+'Android calls this for every page, even those never opened, so only this one saves.
 Private Sub B4XPage_Background
 	If Ready Then State.Save
 End Sub
 
 Private Sub B4XPage_Foreground
-	If Ready Then ReadSharedText
+	If Ready = False Then Return
+	If Showing Then
+		ReadSharedText
+	Else If HasSharedText Then
+		'another page is open: come back here first, and the text is read when this one appears
+		B4XPages.ShowPageAndRemovePreviousPages(B4XPages.GetPageId(Me))
+	End If
 End Sub
 
 'The back key closes what is open before leaving the app.
@@ -130,13 +140,19 @@ Private Sub B4XPage_CloseRequest As ResumableSub
 	Return True
 End Sub
 
-'Text that another app sent with its share button.
-Private Sub ReadSharedText
+Private Sub HasSharedText As Boolean
 	Dim act As Activity = B4XPages.GetNativeParent(Me)
 	Dim in1 As Intent = act.GetStartingIntent
-	If in1.IsInitialized = False Then Return
-	If in1.Action <> in1.ACTION_SEND Or in1.HasExtra("quotey_read") Then Return
-	If in1.HasExtra("android.intent.extra.TEXT") = False Then Return
+	If in1.IsInitialized = False Then Return False
+	If in1.Action <> in1.ACTION_SEND Or in1.HasExtra("quotey_read") Then Return False
+	Return in1.HasExtra("android.intent.extra.TEXT")
+End Sub
+
+'Text that another app sent with its share button.
+Private Sub ReadSharedText
+	If HasSharedText = False Then Return
+	Dim act As Activity = B4XPages.GetNativeParent(Me)
+	Dim in1 As Intent = act.GetStartingIntent
 	in1.PutExtra("quotey_read", True)
 	Dim received As String = in1.GetExtra("android.intent.extra.TEXT")
 	received = received.Trim
