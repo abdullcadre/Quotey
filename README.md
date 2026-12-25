@@ -134,7 +134,7 @@ Quotey/
 │   ├── Ui.bas                  Colours and formats of the posts
 │   ├── Lang.bas, Prefs.bas     Language and choices of the user
 │   └── Files/                  Fonts, icons and Portuguese texts
-├── docs/                       Pictures of this page
+├── docs/                       Pictures of this page, texts and images for Google Play
 ├── licenses/                   Licences of the fonts and icons
 └── PRIVACY.md
 ```
