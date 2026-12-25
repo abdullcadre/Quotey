@@ -345,7 +345,7 @@ End Sub
 'Puts the current work in My posts, when it has changes that are not there.
 Public Sub KeepCurrent
 	If Changed = False Then Return
-	Posts.Store(State, Renderer.Export(State), Media)
+	Posts.Store(State, Renderer.Export(State, 0.5), Media)
 	Changed = False
 End Sub
 
@@ -908,7 +908,7 @@ End Sub
 Private Sub chooser_Result (Success As Boolean, Dir As String, FileName As String)
 	If Success = False Then Return
 	Try
-		Dim bmp As B4XBitmap = Media.LoadPicture(Dir, FileName, 2000)
+		Dim bmp As B4XBitmap = Media.LoadPicture(Dir, FileName, 2880)
 		Media.WriteImage(bmp, File.DirInternal, "background.jpg", "JPEG")
 		Remember("photo")
 		Renderer.UseBackPhoto(bmp)
@@ -929,12 +929,16 @@ End Sub
 Private Sub Save_Image (Value As Object)
 	If Busy Then Return
 	Busy = True
-	Dim picture As B4XBitmap = Renderer.Export(State)
+	'the message appears before the work, which can take a second or two
+	Kit.ShowToast(Lang.T("Preparing the image in high definition..."))
+	Sleep(60)
+	Dim picture As B4XBitmap = Renderer.Export(State, Renderer.HdScale)
 	Posts.Store(State, picture, Media)
 	Changed = False
 	State.Save
-	Wait For (Media.SaveToGallery(picture)) Complete (Address As String)
+	Wait For (Media.SaveToGallery(picture, FinalFormat)) Complete (Address As String)
 	Busy = False
+	Kit.HideToast
 	If Address = "" Then
 		'on older versions the user can simply give up choosing the folder
 		If Media.UsesPicker = False Then Kit.ShowToast(Lang.T("Could not save. Check the free space."))
@@ -965,15 +969,25 @@ Private Sub ShowSaved (Address As String)
 	If Media.OpenImage(Address) = False Then Kit.ShowToast(Lang.T("There is no app to open this."))
 End Sub
 
+'Without loss for drawn backgrounds. A photo in PNG would be very heavy, so it goes in JPEG of high quality.
+Private Sub FinalFormat As String
+	If State.UsePhoto Then Return "JPEG"
+	Return "PNG"
+End Sub
+
 Private Sub Share_Image (Value As Object)
 	If Busy Then Return
 	Busy = True
-	Dim picture As B4XBitmap = Renderer.Export(State)
+	'the message appears before the work, which can take a second or two
+	Kit.ShowToast(Lang.T("Preparing the image in high definition..."))
+	Sleep(60)
+	Dim picture As B4XBitmap = Renderer.Export(State, Renderer.HdScale)
 	Posts.Store(State, picture, Media)
 	Changed = False
 	State.Save
-	Media.Share(picture)
+	Media.Share(picture, FinalFormat)
 	Busy = False
+	Kit.HideToast
 End Sub
 
 Public Sub EditAvatar

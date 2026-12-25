@@ -38,19 +38,19 @@ End Sub
 Public Sub WriteImage(Bmp As B4XBitmap, Dir As String, FileName As String, ImageFormat As String)
 	Dim out As OutputStream = File.OpenOutput(Dir, FileName, False)
 	If ImageFormat = "JPEG" Then
-		Bmp.WriteToStream(out, 92, "JPEG")
+		Bmp.WriteToStream(out, 96, "JPEG")
 	Else
 		Bmp.WriteToStream(out, 100, "PNG")
 	End If
 	out.Close
 End Sub
 
-Public Sub Share(Bmp As B4XBitmap)
-	Dim name As String = NewFileName
-	WriteImage(Bmp, Provider.SharedFolder, name, "PNG")
+Public Sub Share(Bmp As B4XBitmap, ImageFormat As String)
+	Dim name As String = NewFileName(ImageFormat)
+	WriteImage(Bmp, Provider.SharedFolder, name, ImageFormat)
 	Dim in1 As Intent
 	in1.Initialize(in1.ACTION_SEND, "")
-	in1.SetType("image/png")
+	in1.SetType(MimeOf(ImageFormat))
 	in1.PutExtra("android.intent.extra.STREAM", Provider.GetFileUri(name))
 	in1.Flags = 1 'FLAG_GRANT_READ_URI_PERMISSION
 	StartActivity(in1)
@@ -58,16 +58,16 @@ End Sub
 
 'Android 10+: straight to Pictures/Quotey. Older versions: the user picks the folder.
 'Returns the address of the saved image, or an empty text.
-Public Sub SaveToGallery(Bmp As B4XBitmap) As ResumableSub
-	Dim name As String = NewFileName
-	WriteImage(Bmp, File.DirInternalCache, name, "PNG")
+Public Sub SaveToGallery(Bmp As B4XBitmap, ImageFormat As String) As ResumableSub
+	Dim name As String = NewFileName(ImageFormat)
+	WriteImage(Bmp, File.DirInternalCache, name, ImageFormat)
 	Dim address As String = ""
 	If UsesPicker Then
-		Wait For (SaveWithPicker(name)) Complete (Picked As String)
+		Wait For (SaveWithPicker(name, MimeOf(ImageFormat))) Complete (Picked As String)
 		address = Picked
 	Else
 		Dim jo As JavaObject = Me
-		address = jo.RunMethod("insertImage", Array(File.Combine(File.DirInternalCache, name), name))
+		address = jo.RunMethod("insertImage", Array(File.Combine(File.DirInternalCache, name), name, MimeOf(ImageFormat)))
 	End If
 	File.Delete(File.DirInternalCache, name)
 	Return address
@@ -92,12 +92,12 @@ Public Sub OpenImage(Address As String) As Boolean
 	End Try
 End Sub
 
-Private Sub SaveWithPicker(FileName As String) As ResumableSub
+Private Sub SaveWithPicker(FileName As String, Mime As String) As ResumableSub
 	Dim in1 As Intent
 	in1.Initialize("android.intent.action.CREATE_DOCUMENT", "")
 	in1.AddCategory("android.intent.category.OPENABLE")
 	in1.PutExtra("android.intent.extra.TITLE", FileName)
-	in1.SetType("image/png")
+	in1.SetType(Mime)
 	Dim me1 As JavaObject = Me
 	Dim ba1 As JavaObject = me1.RunMethod("getBA", Null)
 	ion = ba1.CreateEvent("anywheresoftware.b4a.IOnActivityResult", "ion", Null)
@@ -117,8 +117,15 @@ Private Sub SaveWithPicker(FileName As String) As ResumableSub
 	Return ""
 End Sub
 
-Private Sub NewFileName As String
-	Return "quotey_" & DateTime.Now & ".png"
+Private Sub NewFileName(ImageFormat As String) As String
+	Dim extension As String = ".png"
+	If ImageFormat = "JPEG" Then extension = ".jpg"
+	Return "quotey_" & DateTime.Now & extension
+End Sub
+
+Private Sub MimeOf(ImageFormat As String) As String
+	If ImageFormat = "JPEG" Then Return "image/jpeg"
+	Return "image/png"
 End Sub
 
 #If JAVA
@@ -130,13 +137,13 @@ public int exifDegrees(java.io.InputStream in) throws Exception {
 	return 0;
 }
 
-public String insertImage(String path, String name) {
+public String insertImage(String path, String name, String mime) {
 	android.content.ContentResolver cr = anywheresoftware.b4a.BA.applicationContext.getContentResolver();
 	android.net.Uri uri = null;
 	try {
 		android.content.ContentValues cv = new android.content.ContentValues();
 		cv.put("_display_name", name);
-		cv.put("mime_type", "image/png");
+		cv.put("mime_type", mime);
 		cv.put("relative_path", "Pictures/Quotey");
 		cv.put("is_pending", 1);
 		uri = cr.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);

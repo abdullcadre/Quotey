@@ -99,3 +99,4 @@ Icons: Lucide (ISC)=Ícones: Lucide (ISC)
 Use=Usar
 Choose another photo=Escolher outra foto
 Choose a profile picture=Escolher a foto de perfil
+Preparing the image in high definition...=A preparar a imagem em alta definição...

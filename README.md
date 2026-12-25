@@ -73,7 +73,7 @@ Then choose how they look (color, marker, underline or bold) and one of nine col
 |---|---|
 | Live preview | Every change appears at once. Tap the image to edit the text |
 | Centre guides | While the card moves, two lines show the middle. They get stronger, with a light vibration, when the card is centred |
-| Formats | 1:1, 4:5, 9:16 and 16:9, with 1080 pixels on the short side |
+| Formats | 1:1, 4:5, 9:16 and 16:9, in high definition: 2160 pixels on the short side, or 1080 on phones with very little memory |
 | Backgrounds | 12 gradients, or a photo with zoom, position, blur and brightness |
 | Card | Color, opacity, corners and a button to centre it |
 | Badge | Optional, in blue or one of eight other colors |

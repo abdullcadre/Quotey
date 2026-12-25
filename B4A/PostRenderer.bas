@@ -93,7 +93,7 @@ End Sub
 
 Public Sub UseBackPhoto(Bmp As B4XBitmap)
 	mPhoto = Bmp
-	mPhotoSmall = Bmp.Resize(900, 900, True)
+	mPhotoSmall = Bmp.Resize(Min(1400, Bmp.Width), Min(1400, Bmp.Height), True)
 	mHasPhoto = True
 	mPhotoVersion = mPhotoVersion + 1
 End Sub
@@ -116,15 +116,31 @@ Public Sub PhotoOverflow(W As Float, H As Float, State As PostState) As Float()
 	Return Array As Float(mPhotoSmall.Width * fit - W, mPhotoSmall.Height * fit - H)
 End Sub
 
-'Full size image, ready to be saved.
-Public Sub Export(State As PostState) As B4XBitmap
+'Scale of the final image: 2 gives 2160 pixels on the short side. Phones with very little memory get 1080.
+Public Sub HdScale As Float
+	Dim ctxt As JavaObject
+	ctxt.InitializeContext
+	Dim manager As JavaObject = ctxt.RunMethod("getSystemService", Array("activity"))
+	Dim isLow As Boolean = manager.RunMethod("isLowRamDevice", Null)
+	If isLow Then Return 1
+	Return 2
+End Sub
+
+'The finished image. Scale 1 is the size in Ui.FormatSize.
+Public Sub Export(State As PostState, Scale As Float) As B4XBitmap
 	Dim size() As Int = Ui.FormatSize(State.FormatIndex)
 	Dim pnl As B4XView = xui.CreatePanel("")
-	pnl.SetLayoutAnimated(0, 0, 0, size(0), size(1))
+	Dim w As Int = size(0) * Scale
+	Dim h As Int = size(1) * Scale
+	pnl.SetLayoutAnimated(0, 0, 0, w, h)
 	Dim cvs As B4XCanvas
 	cvs.Initialize(pnl)
-	Draw(cvs, size(0), size(1), State, True)
+	Draw(cvs, w, h, State, Scale >= 1)
 	cvs.Invalidate
+	'the large background is not needed any more
+	Dim none As B4XBitmap
+	mBack = none
+	mBackKey = ""
 	Dim res As B4XBitmap = cvs.CreateBitmap
 	cvs.Release
 	Return res

@@ -334,6 +334,10 @@ Private Sub SendAnswer (Choice As Object, Yes As Boolean)
 	CallSub2(m.Get("target"), m.Get("action"), Choice)
 End Sub
 
+Public Sub HideToast
+	If ToastBox.IsInitialized Then ToastBox.Visible = False
+End Sub
+
 'Short message at the bottom, which goes away by itself.
 Public Sub ShowToast (Text As String)
 	If ToastBox.IsInitialized Then
