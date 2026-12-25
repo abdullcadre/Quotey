@@ -1,0 +1,99 @@
+﻿Build1=Default,com.abdullcadre.quotey
+File1=inter-black.ttf
+File2=inter-bold.ttf
+File3=inter-regular.ttf
+File4=roboto-boldcondensed.ttf
+File5=roboto-condensed.ttf
+FileGroup1=Fonts
+FileGroup2=Fonts
+FileGroup3=Fonts
+FileGroup4=Fonts
+FileGroup5=Fonts
+Group=Default Group
+Library1=b4xpages
+Library2=core
+Library3=fileprovider
+Library4=ime
+Library5=javaobject
+Library6=phone
+Library7=xui
+ManifestCode=AddManifestText(~\n~<uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36"/>~\n~<supports-screens android:largeScreens="true" ~\n~    android:normalScreens="true" ~\n~    android:smallScreens="true" ~\n~    android:anyDensity="true"/>)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~SetApplicationAttribute(android:theme, "@style/QuoteyTheme")~\n~CreateResource(values, theme.xml,~\n~<resources>~\n~	<color name="icon_background">#0F1420</color>~\n~	<style name="QuoteyTheme" parent="@android:style/Theme.Material.NoActionBar">~\n~		<item name="android:windowBackground">@color/icon_background</item>~\n~		<item name="android:statusBarColor">@color/icon_background</item>~\n~		<item name="android:navigationBarColor">#1A2130</item>~\n~		<item name="android:windowLightStatusBar">false</item>~\n~		<item name="android:colorAccent">#FF7A45</item>~\n~	</style>~\n~</resources>~\n~)~\n~'Launcher icon for Android 8+. Older versions use Objects/res/drawable/icon.png.~\n~CreateResource(drawable, icon_foreground.xml,~\n~<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">~\n~	<path android:fillColor="#FF7A45" android:pathData="M36 30 H72 A9 9 0 0 1 81 39 V61 A9 9 0 0 1 72 70 H54 L41 81 V70 H36 A9 9 0 0 1 27 61 V39 A9 9 0 0 1 36 30 Z"/>~\n~	<path android:fillColor="#0F1420" android:pathData="M40 59 V49 A8 8 0 0 1 48 41 H50 V46 H49 A3 3 0 0 0 46 49 H51 V59 Z M57 59 V49 A8 8 0 0 1 65 41 H67 V46 H66 A3 3 0 0 0 63 49 H68 V59 Z"/>~\n~</vector>~\n~)~\n~CreateResource(drawable-anydpi-v26, icon.xml,~\n~<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">~\n~	<background android:drawable="@color/icon_background"/>~\n~	<foreground android:drawable="@drawable/icon_foreground"/>~\n~</adaptive-icon>~\n~)~\n~'FileProvider, used by the share button~\n~AddApplicationText(~\n~  <provider~\n~  android:name="android.support.v4.content.FileProvider"~\n~  android:authorities="$PACKAGE$.provider"~\n~  android:exported="false"~\n~  android:grantUriPermissions="true">~\n~  <meta-data~\n~  android:name="android.support.FILE_PROVIDER_PATHS"~\n~  android:resource="@xml/provider_paths"/>~\n~  </provider>~\n~)~\n~CreateResource(xml, provider_paths,~\n~   <files-path name="name" path="shared" />~\n~)~\n~
+Module1=AboutPage
+Module2=AvatarPage
+Module3=B4XMainPage
+Module4=MediaStoreHelper
+Module5=PostRenderer
+Module6=PostState
+Module7=TextPage
+Module8=Ui
+NumberOfFiles=5
+NumberOfLibraries=7
+NumberOfModules=8
+Version=14.2
+@EndOfDesignText@
+#Region  Project Attributes 
+	#ApplicationLabel: Quotey
+	#VersionCode: 1
+	#VersionName: 2.0.0
+	#SupportedOrientations: portrait
+	#CanInstallToExternalStorage: False
+#End Region
+
+#Region  Activity Attributes 
+	#FullScreen: False
+	#IncludeTitle: False
+#End Region
+
+Sub Process_Globals
+	Public ActionBarHomeClicked As Boolean
+End Sub
+
+Sub Globals
+
+End Sub
+
+Sub Activity_Create(FirstTime As Boolean)
+	Activity.Color = Ui.BG 'visible behind the system bars
+	Dim pm As B4XPagesManager
+	pm.Initialize(Activity)
+End Sub
+
+'Template version: B4A-1.01
+#Region Delegates
+
+Sub Activity_ActionBarHomeClick
+	ActionBarHomeClicked = True
+	B4XPages.Delegate.Activity_ActionBarHomeClick
+	ActionBarHomeClicked = False
+End Sub
+
+Sub Activity_KeyPress (KeyCode As Int) As Boolean
+	Return B4XPages.Delegate.Activity_KeyPress(KeyCode)
+End Sub
+
+Sub Activity_Resume
+	B4XPages.Delegate.Activity_Resume
+End Sub
+
+Sub Activity_Pause (UserClosed As Boolean)
+	B4XPages.Delegate.Activity_Pause
+End Sub
+
+Sub Activity_PermissionResult (Permission As String, Result As Boolean)
+	B4XPages.Delegate.Activity_PermissionResult(Permission, Result)
+End Sub
+
+Sub Create_Menu (Menu As Object)
+	B4XPages.Delegate.Create_Menu(Menu)
+End Sub
+
+#if Java
+public boolean _onCreateOptionsMenu(android.view.Menu menu) {
+	 processBA.raiseEvent(null, "create_menu", menu);
+	 return true;
+	
+}
+#End If
+#End Region
+
+'Program code should go into B4XMainPage and other pages.

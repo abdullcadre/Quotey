@@ -1,0 +1,13 @@
+# B4A build output; only the launcher icon is kept
+B4A/Objects/*
+!B4A/Objects/res/
+B4A/Objects/res/*
+!B4A/Objects/res/drawable/
+B4A/Objects/res/drawable/*
+!B4A/Objects/res/drawable/icon.png
+B4A/AutoBackups/
+*.b4a.meta
+
+# Signing keys
+*.keystore
+*.jks

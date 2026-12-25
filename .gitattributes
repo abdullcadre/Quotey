@@ -1,2 +1,4 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+*.bas text eol=crlf
+*.b4a text eol=crlf
+*.ttf binary
+*.png binary
