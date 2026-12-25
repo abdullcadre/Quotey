@@ -82,8 +82,10 @@ Sub Process_Globals
 	Public Const AUTHOR_SITE As String = "https://abdullcadre.github.io/"
 	Public Const AUTHOR_LINKEDIN As String = "https://www.linkedin.com/in/abdullcadre"
 	Public Const AUTHOR_EMAIL As String = "abdullcadre@gmail.com"
-	Public Const REPO_PAGE As String = "https://github.com/abdullcadre/Quotey"
-	Public Const PRIVACY_PAGE As String = "https://github.com/abdullcadre/Quotey/blob/main/PRIVACY.md"
+	Public Const SITE_PAGE As String = "https://abdullcadre.github.io/quotey/en/"
+	Public Const SITE_PAGE_PT As String = "https://abdullcadre.github.io/quotey/"
+	Public Const PRIVACY_PAGE As String = "https://abdullcadre.github.io/quotey/en/privacy.html"
+	Public Const PRIVACY_PAGE_PT As String = "https://abdullcadre.github.io/quotey/privacidade.html"
 End Sub
 
 Public Sub Apply (UseDark As Boolean)

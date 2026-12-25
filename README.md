@@ -11,6 +11,8 @@
 
 Quotey turns a sentence or a piece of code into an image ready to share. Write the text, choose a style, highlight the words that matter, and save or share the image. It works offline, in Portuguese and English, with a light and a dark theme.
 
+**[See the page of Quotey and try it in the browser](https://abdullcadre.github.io/quotey/en/)**
+
 It is written in [B4A](https://www.b4x.com/b4a.html) and uses only the libraries that come with it.
 
 ![The four styles: post, quote, code and poster](docs/preview.png)

@@ -359,10 +359,12 @@ Private Sub Answer_No (Choice As Object)
 	SendAnswer(Choice, False)
 End Sub
 
-Private Sub SendAnswer (Choice As Map, Yes As Boolean)
+'Choice stays As Object: CallSub2 does not unwrap a variable declared As Map, and the other side could not read it.
+Private Sub SendAnswer (Choice As Object, Yes As Boolean)
 	CloseDialog
-	Choice.Put("yes", Yes)
-	CallSub2(Choice.Get("target"), Choice.Get("action"), Choice)
+	Dim m As Map = Choice
+	m.Put("yes", Yes)
+	CallSub2(m.Get("target"), m.Get("action"), Choice)
 End Sub
 
 'Short message at the bottom, which goes away by itself.

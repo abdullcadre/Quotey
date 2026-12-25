@@ -32,15 +32,21 @@ Private Sub B4XPage_Appear
 	c.AddView(Kit.CreateImage("quotey.png", 44dip), 22dip, 20dip, 44dip, 44dip)
 	c.AddView(Kit.CreateLabel("Quotey", 22, Theme.TextMain, False, "CENTER", "LEFT"), 82dip, 0, w - 100dip, 84dip)
 
+	Dim site As String = Theme.SITE_PAGE
+	Dim privacy As String = Theme.PRIVACY_PAGE
+	If Lang.Code = "pt" Then
+		site = Theme.SITE_PAGE_PT
+		privacy = Theme.PRIVACY_PAGE_PT
+	End If
 	DrawLine(c, 84dip, w)
-	Dim version As B4XView = Kit.CreateClickable(Me, "Open_Link", Theme.REPO_PAGE, Theme.Surface, Theme.SurfaceSoft, Theme.CLEAR, 0)
+	Dim version As B4XView = Kit.CreateClickable(Me, "Open_Link", site, Theme.Surface, Theme.SurfaceSoft, Theme.CLEAR, 0)
 	c.AddView(version, 1dip, 85dip, w - 2dip, 62dip)
 	version.AddView(Kit.CreateIcon(Theme.IC_OK, Theme.RowAccent, 22dip), 32dip, 20dip, 22dip, 22dip)
 	version.AddView(Kit.CreateLabel(Lang.F("Version {1}", Theme.APP_VERSION), 14, Theme.TextMain, False, "CENTER", "LEFT"), 81dip, 0, w - 140dip, 62dip)
 
 	DrawLink(c, 148dip, w, Lang.T("Developer's portfolio"), Theme.AUTHOR_SITE, Theme.IC_EXTERNAL, False)
 	DrawLink(c, 212dip, w, "LinkedIn", Theme.AUTHOR_LINKEDIN, Theme.IC_EXTERNAL, False)
-	DrawLink(c, 276dip, w, Lang.T("Privacy policy"), Theme.PRIVACY_PAGE, Theme.IC_EXTERNAL, False)
+	DrawLink(c, 276dip, w, Lang.T("Privacy policy"), privacy, Theme.IC_EXTERNAL, False)
 	DrawLink(c, 340dip, w, Lang.T("Report a problem"), "mailto:" & Theme.AUTHOR_EMAIL & "?subject=Quotey%20" & Theme.APP_VERSION, Theme.IC_MAIL, True)
 
 	Dim n As B4XView = Kit.CreateCard(Theme.Surface, Theme.Line, 14dip)
