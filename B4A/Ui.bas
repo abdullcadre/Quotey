@@ -13,7 +13,7 @@ Public Sub HighlightColors As Int()
 	Return Array As Int(0xFFFF7A45, 0xFFFFD43B, 0xFF4ADE80, 0xFF38BDF8, 0xFFF472B6, 0xFFA78BFA, 0xFFEF4444, 0xFFFFFFFF, 0xFF14171C)
 End Sub
 
-'The first one is the blue used by Facebook.
+'The first one is the blue used by Facebook. Files/badges.png has the badge in these colours, in the same order.
 Public Sub BadgeColors As Int()
 	Return Array As Int(0xFF1877F2, 0xFFDE3A1F, 0xFF16A34A, 0xFFE0A100, 0xFF7C3AED, 0xFFDB2777, 0xFF0F766E, 0xFF6B7280, 0xFF111827)
 End Sub

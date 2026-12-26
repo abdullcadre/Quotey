@@ -23,6 +23,10 @@ Sub Class_Globals
 	'cached avatar in the size it is drawn
 	Private mAvatarSized As B4XBitmap
 	Private mAvatarSizedD As Int
+	'badge in the chosen colour
+	Private mBadgeSheet As B4XBitmap
+	Private mBadge As B4XBitmap
+	Private mBadgeColor As Int
 	'cached layout, in export pixels
 	Private mLayoutKey As String
 	Private mLines As List
@@ -43,6 +47,7 @@ Public Sub Initialize
 	Dim small As Bitmap
 	small.InitializeMutable(4, 4)
 	mRuler.Initialize2(small)
+	mBadgeSheet = xui.LoadBitmap(File.DirAssets, "badges.png")
 	mFonts.Initialize
 	Dim interBold As Typeface = Typeface.LoadFromAssets("inter-bold.ttf")
 	AddFont("Inter", Typeface.LoadFromAssets("inter-regular.ttf"), interBold)
@@ -560,19 +565,16 @@ Private Sub DrawAvatar(cvs As B4XCanvas, X As Float, Y As Float, D As Float, Sta
 	cvs.DrawCircle(X + rad, Y + rad, rad, 0xFFFFFFFF, False, Max(1, D * 0.035))
 End Sub
 
-'Seal with a wavy edge (eight lobes around a centre) and a tick
+'The badge is an image (badges.png), with one picture for each colour of Ui.BadgeColors
 Private Sub DrawBadge(cvs As B4XCanvas, CX As Float, CY As Float, R As Float, State As PostState)
-	Dim palette() As Int = Ui.BadgeColors
-	Dim seal As Float = R * 1.18
-	cvs.DrawCircle(CX, CY, seal * 0.76, palette(State.BadgeColor), True, 0)
-	For i = 0 To 7
-		cvs.DrawCircle(CX + seal * 0.64 * CosD(i * 45), CY + seal * 0.64 * SinD(i * 45), seal * 0.36, palette(State.BadgeColor), True, 0)
-	Next
-	Dim tick As B4XPath
-	tick.Initialize(CX - R * 0.45, CY + R * 0.02)
-	tick.LineTo(CX - R * 0.1, CY + R * 0.38)
-	tick.LineTo(CX + R * 0.48, CY - R * 0.32)
-	cvs.DrawPath(tick, 0xFFFFFFFF, False, R * 0.24)
+	If mBadge.IsInitialized = False Or mBadgeColor <> State.BadgeColor Then
+		mBadge = mBadgeSheet.Crop(State.BadgeColor * 128, 0, 128, 128)
+		mBadgeColor = State.BadgeColor
+	End If
+	Dim half As Float = R * 1.27
+	Dim dest As B4XRect
+	dest.Initialize(CX - half, CY - half, CX + half, CY + half)
+	cvs.DrawBitmap(mBadge, dest)
 End Sub
 
 Private Sub Initials(Name As String) As String
