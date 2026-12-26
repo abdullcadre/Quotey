@@ -48,8 +48,8 @@ Version=14.2
 @EndOfDesignText@
 #Region  Project Attributes 
 	#ApplicationLabel: Quotey
-	#VersionCode: 2
-	#VersionName: 2.1.0
+	#VersionCode: 3
+	#VersionName: 2.1.1
 	#SupportedOrientations: portrait
 	#EdgeToEdgeOldDevices: True
 	#CanInstallToExternalStorage: False

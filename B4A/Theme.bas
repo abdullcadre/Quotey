@@ -6,7 +6,7 @@ Version=14.2
 @EndOfDesignText@
 'Colours, icon positions and links. The palette is the one of LoteDoc.
 Sub Process_Globals
-	Public Const APP_VERSION As String = "2.1.0"
+	Public Const APP_VERSION As String = "2.1.1"
 
 	'Set by Apply; different in the light and dark themes
 	Public Dark As Boolean

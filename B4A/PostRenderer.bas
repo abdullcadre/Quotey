@@ -560,9 +560,14 @@ Private Sub DrawAvatar(cvs As B4XCanvas, X As Float, Y As Float, D As Float, Sta
 	cvs.DrawCircle(X + rad, Y + rad, rad, 0xFFFFFFFF, False, Max(1, D * 0.035))
 End Sub
 
+'Seal with a wavy edge (eight lobes around a centre) and a tick
 Private Sub DrawBadge(cvs As B4XCanvas, CX As Float, CY As Float, R As Float, State As PostState)
 	Dim palette() As Int = Ui.BadgeColors
-	cvs.DrawCircle(CX, CY, R, palette(State.BadgeColor), True, 0)
+	Dim seal As Float = R * 1.18
+	cvs.DrawCircle(CX, CY, seal * 0.76, palette(State.BadgeColor), True, 0)
+	For i = 0 To 7
+		cvs.DrawCircle(CX + seal * 0.64 * CosD(i * 45), CY + seal * 0.64 * SinD(i * 45), seal * 0.36, palette(State.BadgeColor), True, 0)
+	Next
 	Dim tick As B4XPath
 	tick.Initialize(CX - R * 0.45, CY + R * 0.02)
 	tick.LineTo(CX - R * 0.1, CY + R * 0.38)
